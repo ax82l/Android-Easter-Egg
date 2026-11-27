@@ -279,8 +279,27 @@ jobs:
           s = pathlib.Path(M).read_text()
           s = re.sub(r"^.*ComponentActivationActivity.*\n", "", s, flags=re.M)
           pathlib.Path(M).write_text(s)
-          patch(M, "Telemetry(universe, true)",
-                "Telemetry(universe, true)\n                CheatPanel(universe)")
+          s = pathlib.Path(M).read_text()
+          m = re.search(r"val\s+(\w+)\s*=\s*Universe\(", s)
+          uvar = m.group(1) if m else "universe"
+          print("universe variable:", uvar)
+
+          idx = s.find("setContent {")
+          if idx < 0:
+              print(s[:3000])
+              sys.exit("PATCH FAILED: setContent { not found in MainActivity.kt")
+          i = idx + len("setContent {")
+          depth = 1
+          while i < len(s) and depth > 0:
+              if s[i] == "{":
+                  depth += 1
+              elif s[i] == "}":
+                  depth -= 1
+              i += 1
+          close = i - 1  # position of the closing brace of setContent
+          s = s[:close] + "\n            CheatPanel(" + uvar + ")\n        " + s[close:]
+          pathlib.Path(M).write_text(s)
+          print("inserted CheatPanel before end of setContent")
 
           print("Project generated OK")
           PY
